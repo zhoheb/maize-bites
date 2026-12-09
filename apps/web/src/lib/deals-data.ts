@@ -5,6 +5,7 @@ import type { Deal } from './deals';
 // - Every deal names at least one food item, and every food item costs less than
 //   MAX_DEAL_PRICE ($15) during the deal. Percent-off deals with no stated price are left out,
 //   because we can't show what you'd pay.
+// - Only places an average student can walk or take a short bus ride to: Campus and Downtown.
 // - No drink-only specials, and no deals that require buying a drink.
 // - A regular price appears only when a menu states it for the same item, with that menu linked.
 // - Photos come from the restaurant's own website, credited and linked in the details drawer.
@@ -20,6 +21,7 @@ const LOCALWIKI = {
 
 const CHECKED = '2026-12-08';
 
+const MON_THU = ['mon', 'tue', 'wed', 'thu'] as const;
 const WEEKDAYS_ONLY = ['mon', 'tue', 'wed', 'thu', 'fri'] as const;
 const EVERY_DAY = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
 
@@ -27,10 +29,21 @@ const FRITA_MENU = {
   label: 'Frita Batidos online menu',
   url: 'https://www.toasttab.com/local/order/fritabatidos',
 };
-const BIGALORA_MENU = {
-  label: 'Bigalora online menu',
-  url: 'https://toast.app/r/bigalora-wood-fired-cucina-ann-arbor/order',
+const BROWN_JUG_MENU = { label: 'Brown Jug menu', url: 'https://brownjugannarbor.com/pages/menu' };
+const TIOS_MENU = {
+  label: 'Tios online menu',
+  url: 'https://www.toasttab.com/local/order/tios-mexican-cafe',
 };
+const CURRENT_GUIDE = {
+  kind: 'community',
+  label: 'Current Magazine: Happy hour guide',
+  url: 'https://www.ecurrent.com/blue-book/happy-hour-a-guide/',
+} as const;
+const ASHLEYS = {
+  kind: 'restaurant',
+  label: "Ashley's: Happy hours & specials",
+  url: 'https://ashleys.com/ann-arbor-state-street-district-ashley-s-happy-hours-specials',
+} as const;
 
 export const DEALS: Deal[] = [
   // ---------------------------------------------------------------- Restaurant sites
@@ -79,28 +92,6 @@ export const DEALS: Deal[] = [
       kind: 'restaurant',
       label: 'Black Pearl: Weekly specials',
       url: 'https://www.blackpearlannarbor.com/weekly-specials',
-    },
-    checked: CHECKED,
-  },
-  {
-    id: 'zingermans-roadhouse-happy-hour',
-    place: "Zingerman's Roadhouse",
-    area: 'West Side',
-    title: 'Happy hour',
-    details: 'Chef’s-choice oysters and a short menu of $8 mini plates.',
-    items: [
-      { name: 'Oyster (chef’s choice)', price: 2 },
-      { name: 'Mini chili fries', price: 8 },
-      { name: 'Mini poutine', price: 8 },
-      { name: 'BBQ pork taco', price: 8 },
-      { name: 'Buffalo fried mushroom', price: 8 },
-    ],
-    icon: 'snacks',
-    windows: [{ days: [...WEEKDAYS_ONLY], start: '14:00', end: '18:00' }],
-    source: {
-      kind: 'restaurant',
-      label: "Zingerman's Roadhouse: Happy hour menu",
-      url: 'https://www.zingermansroadhouse.com/menus/happy-hour',
     },
     checked: CHECKED,
   },
@@ -376,90 +367,83 @@ export const DEALS: Deal[] = [
     checked: CHECKED,
   },
 
-  // ---------------------------------------------------------------- West Side (LocalWiki)
+  // ---------------------------------------------------------------- Added 2026-12-09
   {
-    id: 'hear-say-happy-hour',
-    place: 'hear.say brewing',
-    area: 'West Side',
-    title: 'Happy hour',
-    details: 'Tacos and pizza logs.',
-    items: [
-      { name: 'Taco', price: 3 },
-      { name: 'Pizza log', price: 3 },
-    ],
-    icon: 'snacks',
-    windows: [{ days: ['tue', 'wed', 'thu', 'fri'], start: '16:00', end: '18:00' }],
-    source: LOCALWIKI,
-    checked: CHECKED,
-  },
-  {
-    id: 'sam-hill-happy-hour',
-    place: 'Sam Hill',
-    area: 'West Side',
-    title: 'Happy hour',
-    details: 'Burger, chicken skewers, meatballs, and French onion dip.',
-    items: [{ name: 'Food special', price: 6, priceMax: 7 }],
-    icon: 'snacks',
-    windows: [{ days: [...WEEKDAYS_ONLY], start: '15:00', end: '18:00' }, { days: ['wed'] }],
-    source: LOCALWIKI,
-    checked: CHECKED,
-  },
-
-  // ---------------------------------------------------------------- East and South (LocalWiki)
-  {
-    id: 'bigalora-happy-hour',
-    place: 'Bigalora',
-    area: 'East Side',
-    title: 'Bar happy hour',
-    details: 'Italian snacks at the bar.',
-    items: [
-      { name: 'Tuscan fries', price: 6, regularPrice: 8.5, regularSource: BIGALORA_MENU },
-      { name: 'Pizza fritta', price: 6 },
-      { name: 'Shrimp spiedini', price: 10 },
-    ],
-    icon: 'snacks',
-    windows: [{ days: ['mon', 'tue', 'wed', 'thu'], start: '14:00', end: '17:00' }],
-    conditions: 'At the bar.',
-    source: LOCALWIKI,
-    checked: CHECKED,
-  },
-  {
-    id: 'montys-nacho-night',
-    place: "Monty's Public House",
-    area: 'South Side',
-    title: 'Nacho Monday',
-    details: '$6 half nachos.',
-    items: [{ name: 'Half nachos', price: 6 }],
-    icon: 'snacks',
-    windows: [{ days: ['mon'] }],
-    source: LOCALWIKI,
-    checked: CHECKED,
-  },
-  {
-    id: 'montys-taco-tuesday',
-    place: "Monty's Public House",
-    area: 'South Side',
-    title: 'Taco Tuesday',
-    details: '$3 tacos.',
-    items: [{ name: 'Taco', price: 3 }],
+    id: 'ashleys-steak-night',
+    place: "Ashley's",
+    area: 'Campus',
+    title: 'Steak Night',
+    details: 'An 8 oz NY strip for $9.99, with every side discounted when you order the steak.',
+    items: [{ name: '8 oz NY strip', price: 9.99 }],
     icon: 'dinner',
-    windows: [{ days: ['tue'] }],
-    source: LOCALWIKI,
-    checked: CHECKED,
+    windows: [{ days: ['wed'], start: '17:00', end: '22:00' }],
+    source: ASHLEYS,
+    checked: '2026-12-09',
   },
   {
-    id: 'montys-burger-thursday',
-    place: "Monty's Public House",
-    area: 'South Side',
-    title: 'Burger Thursday',
-    details: "Monty's single smash burger, or $10 as a combo.",
+    id: 'ashleys-lunch-specials',
+    place: "Ashley's",
+    area: 'Campus',
+    title: '$8 lunch specials',
+    details: 'Smash burger and fries, BLT and fries, soup and salad, and more, all $8.',
     items: [
-      { name: 'Single smash burger', price: 7 },
-      { name: 'Smash burger combo', price: 10 },
+      { name: 'Smash burger & fries', price: 8 },
+      { name: 'BLT & fries', price: 8 },
+      { name: 'Soup & salad', price: 8 },
     ],
     icon: 'lunch',
-    windows: [{ days: ['thu'] }],
+    windows: [{ days: [...WEEKDAYS_ONLY], start: '11:30', end: '15:00' }],
+    source: ASHLEYS,
+    checked: '2026-12-09',
+  },
+  {
+    id: 'brown-jug-happy-hour',
+    place: 'Brown Jug',
+    area: 'Campus',
+    title: 'Half-off appetizers',
+    details:
+      'Half off appetizers, priced here from the Brown Jug menu. Samplers and 2 lb wings excluded.',
+    items: [
+      { name: 'Basket of fries', price: 3, priceMax: 4 },
+      { name: 'Fried pickles', price: 4, regularPrice: 8, regularSource: BROWN_JUG_MENU },
+      { name: 'Onion rings', price: 4, regularPrice: 8, regularSource: BROWN_JUG_MENU },
+      { name: 'Fried cheese sticks', price: 4.5, regularPrice: 9, regularSource: BROWN_JUG_MENU },
+      {
+        name: 'Fried mac & cheese bites',
+        price: 4.5,
+        regularPrice: 9,
+        regularSource: BROWN_JUG_MENU,
+      },
+      { name: 'Chips and salsa', price: 4.5, regularPrice: 9, regularSource: BROWN_JUG_MENU },
+      { name: 'Potato skins', price: 5, regularPrice: 10, regularSource: BROWN_JUG_MENU },
+      { name: 'Jalapeño poppers', price: 5, regularPrice: 10, regularSource: BROWN_JUG_MENU },
+      { name: 'Hummus', price: 5, regularPrice: 10, regularSource: BROWN_JUG_MENU },
+      { name: 'Chicken wings, 1 lb', price: 6.5, regularPrice: 13, regularSource: BROWN_JUG_MENU },
+      { name: 'Chicken tenders', price: 6.5, regularPrice: 13, regularSource: BROWN_JUG_MENU },
+    ],
+    icon: 'snacks',
+    image: {
+      src: 'https://cdn.shopify.com/s/files/1/0777/6085/6321/files/brownjug-hero.webp?v=1782940406&width=800',
+      alt: 'The Brown Jug storefront on South University',
+      credit: 'The Brown Jug',
+      creditUrl: 'https://brownjugannarbor.com/',
+    },
+    windows: [{ days: [...MON_THU], start: '14:00', end: '16:00' }],
+    conditions:
+      "Dine-in only. LocalWiki and Current Magazine both list these hours; the Brown Jug's own site lists a 7–10 PM happy hour with rotating specials, so check first.",
     source: LOCALWIKI,
-    checked: CHECKED,
+    checked: '2026-12-09',
+  },
+  {
+    id: 'tios-queso',
+    place: 'Tios Mexican Cafe',
+    area: 'Downtown',
+    title: 'Half-off queso',
+    details: 'Half off queso and chips.',
+    items: [{ name: 'Queso and chips', price: 5, regularPrice: 10, regularSource: TIOS_MENU }],
+    icon: 'snacks',
+    windows: [{ days: [...WEEKDAYS_ONLY], start: '15:00', end: '18:00' }],
+    source: CURRENT_GUIDE,
+    checked: '2026-12-09',
   },
 ];
