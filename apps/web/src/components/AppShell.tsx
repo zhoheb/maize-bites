@@ -46,6 +46,7 @@ export function AppShell() {
   const isHome = useMatch('/') !== null;
   const links = [
     { to: '/', label: 'Free food', end: true },
+    { to: '/deals', label: 'Deals' },
     { to: '/alerts', label: 'Alerts' },
     { to: '/submit', label: 'Share' },
     { to: '/about', label: 'About' },

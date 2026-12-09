@@ -115,6 +115,7 @@ pnpm --filter @maize-bites/api test   # target a single package
   - The "Open to all" filter (`open=1`) shows only events whose listing says they're open; "Include unspecified" (`unspec=1`, API `include_unspecified`) adds unknown ones. Alert subscriptions' "Open to all only" is the strict form.
   - Show food only from extracted `foodItems` or the classifier's `mealType` (`foodText`); with neither, show nothing.
   - `[demo]` events are hidden unless `VITE_SHOW_DEMO=true`.
+  - **Deals** (`/deals`, `pages/DealsPage.tsx`): recurring restaurant specials, hand-curated in `lib/deals-data.ts` (no fetching or scraping). Each entry names its source (`restaurant` site, or `community` = LocalWiki, shown as Unverified) and the date it was checked; `lib/deals.ts` decides what is on now in Ann Arbor time, and `deals.test.ts` validates every entry.
   - Components that show a time read the shared clock (`useNow`) themselves; don't pass `now` down through the list.
   - Keep the first bundle small: pages other than Home are lazy (`pages/lazy.ts`), `motion` is only in the lazy drawer, and the map starts on idle. `index.html` holds a static header and preloads the Now tab's requests; keep those URLs in step with `api/events.ts`.
   - The phone bottom sheet is a plain region, not a dialog, so the map behind it stays reachable.

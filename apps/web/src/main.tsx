@@ -10,6 +10,7 @@ import {
   AboutPage,
   AdminPage,
   AlertsPage,
+  DealsPage,
   EventPage,
   NotFoundPage,
   SignInPage,
@@ -35,6 +36,7 @@ createRoot(root).render(
           <Route element={<AppShell />}>
             <Route index element={<HomePage />} />
             <Route path="events/:id" element={<EventPage />} />
+            <Route path="deals" element={<DealsPage />} />
             <Route path="about" element={<AboutPage />} />
             <Route path="alerts" element={<AlertsPage />} />
             <Route path="submit" element={<SubmitPage />} />
