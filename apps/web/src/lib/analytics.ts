@@ -75,6 +75,7 @@ export function sendPageView(view: PageViewRequest, nav: Partial<Beacon> = navig
 const PATH_LABELS: Record<string, string> = {
   '/': 'Home',
   '/events/:id': 'Event pages',
+  '/deals': 'Deals',
   '/about': 'About',
   '/alerts': 'Alerts',
   '/submit': 'Share',

@@ -7,6 +7,7 @@ export const AdminPage = lazy(() => import('./AdminPage').then((m) => ({ default
 export const AlertsPage = lazy(() =>
   import('./AlertsPage').then((m) => ({ default: m.AlertsPage })),
 );
+export const DealsPage = lazy(() => import('./DealsPage').then((m) => ({ default: m.DealsPage })));
 export const EventPage = lazy(() => import('./EventPage').then((m) => ({ default: m.EventPage })));
 export const NotFoundPage = lazy(() =>
   import('./NotFoundPage').then((m) => ({ default: m.NotFoundPage })),

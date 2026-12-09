@@ -45,6 +45,7 @@ export type PageViewRequest = z.infer<typeof pageViewRequestSchema>;
 export const ANALYTICS_PATHS = [
   '/',
   '/events/:id',
+  '/deals',
   '/about',
   '/alerts',
   '/submit',
