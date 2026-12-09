@@ -4,8 +4,12 @@ import {
   dealStatus,
   formatDays,
   formatHours,
+  formatPrice,
   formatSchedule,
   groupDeals,
+  lowestPrice,
+  MAX_DEAL_PRICE,
+  savings,
   untilLabel,
   type Deal,
 } from './deals';
@@ -20,6 +24,8 @@ const deal = (over: Partial<Deal>): Deal => ({
   area: 'Downtown',
   title: 'Happy hour',
   details: 'Half off apps.',
+  items: [{ name: 'Taco', price: 3 }],
+  icon: 'food',
   windows: [{ days: ['tue'], start: '16:00', end: '18:00' }],
   source: { kind: 'community', label: 'List', url: 'https://example.com/' },
   checked: '2026-12-08',
@@ -29,6 +35,14 @@ const deal = (over: Partial<Deal>): Deal => ({
 describe('DEALS', () => {
   it('are all valid', () => {
     for (const d of DEALS) expect(() => dealSchema.parse(d), d.id).not.toThrow();
+  });
+
+  it('price every food item under $15', () => {
+    for (const d of DEALS) {
+      for (const item of d.items) {
+        expect(item.priceMax ?? item.price, `${d.id}: ${item.name}`).toBeLessThan(MAX_DEAL_PRICE);
+      }
+    }
   });
 
   it('have unique ids', () => {
@@ -138,5 +152,46 @@ describe('groupDeals', () => {
     expect(groups.now.map((d) => d.id)).toEqual(['b', 'a']);
     expect(groups.later.map((d) => d.id)).toEqual(['c']);
     expect(groups.all.map((d) => d.id)).toEqual(['a', 'b', 'c', 'd']);
+  });
+});
+
+describe('prices', () => {
+  it('formats a price or a range', () => {
+    expect(formatPrice({ price: 7 })).toBe('$7');
+    expect(formatPrice({ price: 6.5 })).toBe('$6.50');
+    expect(formatPrice({ price: 5, priceMax: 13 })).toBe('$5–13');
+  });
+
+  it('finds the lowest price', () => {
+    const d = deal({
+      items: [
+        { name: 'A', price: 8 },
+        { name: 'B', price: 2, priceMax: 4 },
+      ],
+    });
+    expect(lowestPrice(d)).toBe(2);
+  });
+
+  it('works out savings only when the regular price is known', () => {
+    const menu = { label: 'Menu', url: 'https://example.com/menu' };
+    expect(savings({ name: 'Fries', price: 6, regularPrice: 8.5, regularSource: menu })).toEqual({
+      dollars: 2.5,
+      percent: 29,
+    });
+    expect(savings({ name: 'Taco', price: 3 })).toBeNull();
+  });
+
+  it('rejects a regular price without its menu, or below the deal', () => {
+    const base = deal({});
+    const menu = { label: 'Menu', url: 'https://example.com/menu' };
+    expect(() =>
+      dealSchema.parse({ ...base, items: [{ name: 'A', price: 3, regularPrice: 4 }] }),
+    ).toThrow();
+    expect(() =>
+      dealSchema.parse({
+        ...base,
+        items: [{ name: 'A', price: 3, regularPrice: 2, regularSource: menu }],
+      }),
+    ).toThrow();
   });
 });

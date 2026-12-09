@@ -1,6 +1,7 @@
-import { ExternalLink } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { linkClass } from '../components/forms';
+import { useSearchParams } from 'react-router';
+import { DealCover } from '../components/DealCover';
+import { DealDrawer } from '../components/DealDrawer';
 import { Badge } from '../components/ui/Badge';
 import { Chip } from '../components/ui/Chip';
 import { cx } from '../components/ui/cx';
@@ -19,76 +20,88 @@ import {
 
 type Variant = 'now' | 'later' | 'muted';
 
-function DealCard({ deal, variant, now }: { deal: Deal; variant: Variant; now: Date }) {
+function DealCard({
+  deal,
+  variant,
+  now,
+  onOpen,
+}: {
+  deal: Deal;
+  variant: Variant;
+  now: Date;
+  onOpen: (id: string) => void;
+}) {
   const status = dealStatus(deal, now);
-  const titleId = `deal-${deal.id}-${variant}`;
   const muted = variant === 'muted';
   return (
-    <article
-      aria-labelledby={titleId}
+    <button
+      type="button"
+      aria-haspopup="dialog"
       data-deal-id={deal.id}
       data-variant={variant}
+      onClick={() => {
+        onOpen(deal.id);
+      }}
       className={cx(
-        'relative overflow-hidden rounded-card border py-3 pr-4 pl-5',
+        'block w-full overflow-hidden rounded-card border text-left transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 hover:shadow-lift',
         muted ? 'border-line bg-sunken' : 'border-line bg-card shadow-card',
       )}
     >
-      <span
-        aria-hidden="true"
+      <DealCover deal={deal} muted={muted} />
+      <div
         className={cx(
-          'absolute inset-y-0 left-0 w-1',
-          variant === 'now' ? 'bg-now' : variant === 'later' ? 'bg-soon' : 'bg-line-strong',
+          'border-t-4 px-4 py-3',
+          variant === 'now' ? 'border-now' : variant === 'later' ? 'border-soon' : 'border-line',
         )}
-      />
-      <div className="flex flex-wrap items-center gap-2">
-        {status.state === 'now' && (
-          <span className="text-xs font-semibold text-now-ink">
-            On now · {untilLabel(status.window)}
-          </span>
-        )}
-        {status.state === 'later' && status.window.start !== undefined && (
-          <span className="text-xs font-semibold text-soon-ink">
-            Starts {formatClock(status.window.start)}
-          </span>
-        )}
-        {deal.source.kind === 'community' && <Badge tone="muted">Unverified</Badge>}
-      </div>
-      <h3
-        id={titleId}
-        className={cx('mt-1 text-base leading-6 font-semibold', muted ? 'text-ink-2' : 'text-ink')}
       >
-        {deal.place} <span className="font-normal text-ink-3">· {deal.title}</span>
-      </h3>
-      <p className={cx('mt-0.5 text-sm leading-5', muted ? 'text-ink-3' : 'text-ink-2')}>
-        {deal.details}
-      </p>
-      <p className="mt-1.5 text-sm leading-5 text-ink-3">
-        <span className="tabular">{formatSchedule(deal)}</span> · {deal.area}
-      </p>
-      {deal.conditions && <p className="mt-1 text-xs leading-4 text-ink-3">{deal.conditions}</p>}
-      <p className="mt-2 text-xs leading-4 text-ink-3">
-        Source:{' '}
-        <a
-          href={deal.source.url}
-          target="_blank"
-          rel="noreferrer"
-          className={cx(linkClass, 'inline-flex items-center gap-1 text-ink-3')}
+        <div className="flex min-h-5 flex-wrap items-center gap-2">
+          {status.state === 'now' && (
+            <span className="text-xs font-semibold text-now-ink">
+              On now · {untilLabel(status.window)}
+            </span>
+          )}
+          {status.state === 'later' && status.window.start !== undefined && (
+            <span className="text-xs font-semibold text-soon-ink">
+              Starts {formatClock(status.window.start)}
+            </span>
+          )}
+          {deal.source.kind === 'community' && <Badge tone="muted">Unverified</Badge>}
+        </div>
+        <h3
+          className={cx(
+            'mt-1 text-base leading-6 font-semibold',
+            muted ? 'text-ink-2' : 'text-ink',
+          )}
         >
-          {deal.source.label}
-          <ExternalLink aria-hidden="true" className="size-3" />
-        </a>{' '}
-        · checked {deal.checked}
-      </p>
-    </article>
+          {deal.place} <span className="font-normal text-ink-3">· {deal.title}</span>
+        </h3>
+        <p className={cx('mt-0.5 text-sm leading-5', muted ? 'text-ink-3' : 'text-ink-2')}>
+          {deal.details}
+        </p>
+        <p className="mt-1.5 text-sm leading-5 text-ink-3">
+          <span className="tabular">{formatSchedule(deal)}</span> · {deal.area}
+        </p>
+      </div>
+    </button>
   );
 }
 
-function DealGrid({ deals, variant, now }: { deals: Deal[]; variant: Variant; now: Date }) {
+function DealGrid({
+  deals,
+  variant,
+  now,
+  onOpen,
+}: {
+  deals: Deal[];
+  variant: Variant;
+  now: Date;
+  onOpen: (id: string) => void;
+}) {
   return (
-    <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+    <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {deals.map((deal) => (
         <li key={deal.id}>
-          <DealCard deal={deal} variant={variant} now={now} />
+          <DealCard deal={deal} variant={variant} now={now} onOpen={onOpen} />
         </li>
       ))}
     </ul>
@@ -97,20 +110,28 @@ function DealGrid({ deals, variant, now }: { deals: Deal[]; variant: Variant; no
 
 export function DealsPage() {
   const now = useNow();
+  const [params, setParams] = useSearchParams();
   const [area, setArea] = useState<(typeof DEAL_AREAS)[number] | null>(null);
   const areas = useMemo(() => DEAL_AREAS.filter((a) => DEALS.some((d) => d.area === a)), []);
   const shown = area ? DEALS.filter((d) => d.area === area) : DEALS;
   const groups = groupDeals(shown, now);
+  const open = DEALS.find((d) => d.id === params.get('deal')) ?? null;
+  const openDeal = (id: string) => {
+    setParams({ deal: id });
+  };
+  const close = () => {
+    setParams({});
+  };
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10">
+    <div className="mx-auto max-w-6xl px-4 py-10">
       <h1 className="font-display text-[2rem] leading-9 font-bold tracking-[-0.02em] text-ink">
         Food deals
       </h1>
       <p className="mt-3 max-w-2xl text-base leading-6 text-ink-2">
-        Recurring specials and happy hours at Ann Arbor restaurants. Not free, but cheaper.
-        Restaurants change these often, so check the source before you go. Deals marked Unverified
-        come from a community list anyone can edit.
+        Recurring specials at Ann Arbor restaurants, every food item under $15. Tap a deal for its
+        prices and source. Restaurants change these often, so check before you go. Deals marked
+        Unverified come from a community list anyone can edit.
       </p>
 
       <div role="group" aria-label="Area" className="mt-6 flex flex-wrap gap-2">
@@ -140,7 +161,7 @@ export function DealsPage() {
           On now
         </SectionHeader>
         {groups.now.length > 0 ? (
-          <DealGrid deals={groups.now} variant="now" now={now} />
+          <DealGrid deals={groups.now} variant="now" now={now} onOpen={openDeal} />
         ) : (
           <p className="mt-3 text-sm text-ink-3">No deals running right now.</p>
         )}
@@ -151,7 +172,7 @@ export function DealsPage() {
           <SectionHeader id="deals-later" count={groups.later.length}>
             Later today
           </SectionHeader>
-          <DealGrid deals={groups.later} variant="later" now={now} />
+          <DealGrid deals={groups.later} variant="later" now={now} onOpen={openDeal} />
         </section>
       )}
 
@@ -159,8 +180,10 @@ export function DealsPage() {
         <SectionHeader id="deals-all" hint="every day, by place" count={groups.all.length}>
           All deals
         </SectionHeader>
-        <DealGrid deals={groups.all} variant="muted" now={now} />
+        <DealGrid deals={groups.all} variant="muted" now={now} onOpen={openDeal} />
       </section>
+
+      {open && <DealDrawer deal={open} onClose={close} />}
     </div>
   );
 }

@@ -35,6 +35,33 @@ export const dealWindowSchema = z
   });
 export type DealWindow = z.infer<typeof dealWindowSchema>;
 
+/** Every food item on the page must cost less than this during the deal. */
+export const MAX_DEAL_PRICE = 15;
+
+const dollars = z.number().positive().multipleOf(0.01);
+
+export const dealItemSchema = z
+  .object({
+    name: z.string().min(1),
+    /** The deal price, or the low end when the source gives a range ("$5–13"). */
+    price: dollars,
+    /** The high end of a range. */
+    priceMax: dollars.optional(),
+    /** The usual price of the same item, only when a menu states it. */
+    regularPrice: dollars.optional(),
+    regularSource: z.object({ label: z.string().min(1), url: z.url() }).optional(),
+  })
+  .refine((i) => i.priceMax === undefined || i.priceMax > i.price, {
+    message: 'priceMax must be above price',
+  })
+  .refine((i) => (i.regularPrice === undefined) === (i.regularSource === undefined), {
+    message: 'a regular price needs the menu it came from',
+  })
+  .refine((i) => i.regularPrice === undefined || i.regularPrice > i.price, {
+    message: 'the regular price must be above the deal price',
+  });
+export type DealItem = z.infer<typeof dealItemSchema>;
+
 export const dealSchema = z.object({
   id: z.string().regex(/^[a-z0-9-]+$/),
   place: z.string().min(1),
@@ -43,6 +70,19 @@ export const dealSchema = z.object({
   title: z.string().min(1),
   /** What you get, as the source states it. */
   details: z.string().min(1),
+  /** The food on offer and what it costs during the deal. Every deal names at least one. */
+  items: z.array(dealItemSchema).min(1),
+  /** The icon on the placeholder cover when there is no photo. */
+  icon: z.enum(['snacks', 'lunch', 'dinner', 'dessert', 'food']),
+  /** A photo of the place we have permission to show. Without one, the card shows a tinted icon. */
+  image: z
+    .object({
+      src: z.string().min(1),
+      alt: z.string().min(1),
+      credit: z.string().min(1),
+      creditUrl: z.url().optional(),
+    })
+    .optional(),
   windows: z.array(dealWindowSchema).min(1),
   /** Fine print: dine-in only, bar area only, includes a drink. */
   conditions: z.string().optional(),
@@ -213,4 +253,33 @@ export function groupDeals(deals: readonly Deal[], now: Date): DealGroups {
       .sort((a, b) => startsAt(a) - startsAt(b) || byPlace(a, b)),
     all: [...deals].sort(byPlace),
   };
+}
+
+/** "$7", "$6.50", "$5–13". */
+export function formatPrice(item: Pick<DealItem, 'price' | 'priceMax'>): string {
+  const money = (n: number) => (Number.isInteger(n) ? `$${n}` : `$${n.toFixed(2)}`);
+  return item.priceMax === undefined
+    ? money(item.price)
+    : `${money(item.price)}–${money(item.priceMax).slice(1)}`;
+}
+
+/** The lowest deal price, for the card's "from $3" line. */
+export function lowestPrice(deal: Deal): number {
+  return Math.min(...deal.items.map((i) => i.price));
+}
+
+/** Dollars and percent saved, when the menu's regular price is known. */
+export function savings(item: DealItem): { dollars: number; percent: number } | null {
+  if (item.regularPrice === undefined || item.priceMax !== undefined) return null;
+  const dollars = Math.round((item.regularPrice - item.price) * 100) / 100;
+  return { dollars, percent: Math.round((dollars / item.regularPrice) * 100) };
+}
+
+/** The menus the regular prices came from, each once. */
+export function regularSources(deal: Deal): { label: string; url: string }[] {
+  const byUrl = new Map<string, { label: string; url: string }>();
+  for (const item of deal.items) {
+    if (item.regularSource) byUrl.set(item.regularSource.url, item.regularSource);
+  }
+  return [...byUrl.values()];
 }
